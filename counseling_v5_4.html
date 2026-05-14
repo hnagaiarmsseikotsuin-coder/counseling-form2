@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新患カウンセリング管理｜接骨院</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Shippori+Mincho:wght@400;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#1C1A18;--ink2:#4A4640;--ink3:#96908A;
+  --paper:#F5F2ED;--paper2:#FFFFFF;
+  --border:#E4DED6;--border2:#CFC9C0;
+  --teal:#1A6458;--teal-l:#E8F3F1;--teal-m:#27856E;
+  --red:#B83228;--red-l:#FCECEA;
+  --amber:#A84E08;--amber-l:#FDF0E4;
+  --rank1:#B83228;--rank2:#C47A10;--rank3:#2471A3;
+  --sidebar-w:252px;
+  --sidebar-collapsed-w:48px;
+  --font:'Noto Sans JP',sans-serif;
+  --display:'Shippori Mincho',serif;
+  --radius:10px;
+}
+
+body{font-family:var(--font);background:var(--paper);color:var(--ink);height:100vh;overflow:hidden;font-size:13px}
+.layout{display:flex;height:100vh}
+
+/* ══ SIDEBAR ══ */
+.sidebar{width:var(--sidebar-w);flex-shrink:0;background:var(--ink);display:flex;flex-direction:column;overflow:hidden;transition:width 0.25s cubic-bezier(0.4,0,0.2,1);position:relative}
+.sidebar.collapsed{width:var(--sidebar-collapsed-w)}
+.sidebar.collapsed .sb-head-content,
+.sidebar.collapsed .sb-section-label,
+.sidebar.collapsed .sb-footer,
+.sidebar.collapsed .sb-add-text{display:none!important}
+.sidebar.collapsed .patient-list{opacity:0;pointer-events:none}
+.sidebar.collapsed .sb-add{width:32px;height:32px;padding:0;border-radius:8px;min-width:0;justify-content:center;margin:10px auto 0;overflow:hidden}
+.sidebar.collapsed .sb-add-icon{font-size:16px}
+.sb-toggle{position:absolute;top:14px;right:10px;width:26px;height:26px;border:none;background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all 0.14s;z-index:10;flex-shrink:0}
+.sb-toggle:hover{background:rgba(255,255,255,0.2);color:#fff}
+.sidebar.collapsed .sb-toggle{right:11px;top:14px}
+.sb-head{padding:16px 15px 12px;border-bottom:1px solid rgba(255,255,255,0.09);position:relative}
+.sb-clinic{font-size:9px;letter-spacing:0.18em;color:rgba(255,255,255,0.35);text-transform:uppercase;margin-bottom:3px}
+.sb-title{font-family:var(--display);font-size:17px;color:#fff;line-height:1.2;font-weight:600}
+.sb-date{font-size:10px;color:rgba(255,255,255,0.38);margin-top:3px}
+.sb-add{margin:10px 10px 0;display:flex;align-items:center;gap:5px;background:var(--teal);color:#fff;border:none;border-radius:8px;padding:9px 0;font-size:12px;font-family:var(--font);font-weight:700;cursor:pointer;letter-spacing:0.04em;transition:background 0.15s,width 0.25s,padding 0.25s;width:calc(100% - 20px);justify-content:center}
+.sb-add:hover{background:var(--teal-m)}
+.sb-section-label{padding:9px 14px 3px;font-size:9px;letter-spacing:0.14em;color:rgba(255,255,255,0.3);text-transform:uppercase;font-weight:700}
+.patient-list{flex:1;overflow-y:auto;padding:3px 7px 10px}
+.patient-list::-webkit-scrollbar{width:3px}
+.patient-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:2px}
+.pt-card{border-radius:8px;padding:9px 11px;margin-bottom:3px;cursor:pointer;transition:all 0.12s;border:1px solid transparent;position:relative}
+.pt-card:hover{background:rgba(255,255,255,0.06)}
+.pt-card.active{background:rgba(26,100,88,0.28);border-color:rgba(39,133,110,0.5)}
+.pt-num{position:absolute;top:9px;right:9px;font-size:9px;color:rgba(255,255,255,0.28);font-weight:700}
+.pt-name{font-size:13px;font-weight:700;color:#fff;margin-bottom:2px}
+.pt-meta{font-size:10px;color:rgba(255,255,255,0.4)}
+.pt-status{display:inline-block;margin-top:3px;font-size:9px;font-weight:700;letter-spacing:0.07em;padding:2px 6px;border-radius:10px}
+.pt-status.done{background:rgba(39,133,110,0.22);color:#5ECFAD}
+.pt-status.wip{background:rgba(168,78,8,0.22);color:#F5A056}
+.pt-status.new{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.4)}
+.pt-del{position:absolute;bottom:7px;right:7px;width:18px;height:18px;border-radius:50%;background:transparent;border:none;color:rgba(255,255,255,0.18);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.12s;padding:0}
+.pt-card:hover .pt-del{color:rgba(255,255,255,0.45)}
+.pt-del:hover{background:rgba(184,50,40,0.4)!important;color:#fff!important}
+.sb-footer{padding:8px 10px;border-top:1px solid rgba(255,255,255,0.07);font-size:10px;color:rgba(255,255,255,0.28);text-align:center}
+
+/* ══ MAIN ══ */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.main::-webkit-scrollbar{width:5px}
+.main::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink3)}
+.empty-icon{font-size:44px;opacity:0.35}
+.empty-txt{font-size:15px;font-weight:500}
+.empty-sub{font-size:11px;opacity:0.6}
+
+/* ══ TAB BAR ══ */
+.tab-bar{display:flex;gap:2px;padding:10px 10px 0;border-bottom:1px solid var(--border);background:var(--paper2);flex-shrink:0}
+.tab{padding:7px 14px;font-size:11px;font-weight:700;border:none;background:transparent;cursor:pointer;border-radius:7px 7px 0 0;letter-spacing:0.04em;color:var(--ink3);font-family:var(--font);transition:all 0.12s;border-bottom:2px solid transparent}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal);background:var(--teal-l)}
+.tab:hover:not(.active){color:var(--ink);background:var(--paper)}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;background:var(--teal);color:#fff;border-radius:10px;font-size:9px;padding:1px 6px;margin-left:4px;font-weight:700}
+
+/* ══ FORM AREA ══ */
+.form-area{padding:20px 26px 48px;max-width:780px;width:100%}
+.form-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.fh-label{font-size:9px;letter-spacing:0.14em;color:var(--ink3);text-transform:uppercase;margin-bottom:2px}
+.fh-name{font-family:var(--display);font-size:21px;color:var(--ink);font-weight:700}
+.fh-actions{display:none;gap:7px}
+
+/* ══ BUTTONS ══ */
+.btn{display:inline-flex;align-items:center;gap:5px;border:none;border-radius:7px;padding:8px 14px;font-size:12px;font-family:var(--font);font-weight:700;cursor:pointer;letter-spacing:0.04em;transition:all 0.14s}
+.btn-gen{background:var(--ink);color:#fff}
+.btn-gen:hover{background:var(--teal)}
+.btn-copy{background:var(--teal);color:#fff}
+.btn-copy:hover{background:var(--teal-m)}
+.btn-copy.ok{background:#27AE60}
+.btn-save{background:var(--amber-l);color:var(--amber);border:1px solid #DDB890}
+.btn-save:hover{background:#FAE0C0}
+.btn-sm{padding:5px 10px;font-size:10px;border-radius:6px}
+
+/* ══ CARDS ══ */
+.card{background:var(--paper2);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px;box-shadow:0 1px 4px rgba(26,24,20,0.05)}
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.sec-num{font-family:var(--display);font-size:11px;color:#fff;background:var(--ink);width:23px;height:23px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700}
+.sec-title{font-size:13px;font-weight:700;letter-spacing:0.04em}
+.sec-badge{margin-left:auto;font-size:9px;font-weight:700;letter-spacing:0.1em;color:var(--teal);background:var(--teal-l);border:1px solid #A8D4CC;padding:2px 7px;border-radius:10px}
+
+/* ══ FIELDS ══ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:9px;font-weight:700;letter-spacing:0.1em;color:var(--ink3);text-transform:uppercase}
+.field input,.field select,.field textarea{font-family:var(--font);font-size:13px;padding:7px 9px;border:1px solid var(--border2);border-radius:7px;background:var(--paper);color:var(--ink);outline:none;transition:border-color 0.14s,background 0.14s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(26,100,88,0.09)}
+.field textarea{resize:vertical;min-height:56px}
+
+
+/* ══ BODY MAP ══ */
+.body-map-area{display:flex;gap:16px;align-items:flex-start}
+.body-views-wrap{display:flex;gap:8px;flex-shrink:0}
+.view-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.view-lbl{font-size:9px;font-weight:700;letter-spacing:0.1em;color:var(--ink3);text-transform:uppercase}
+.body-svg-wrap{position:relative;width:118px}
+.body-svg-wrap svg{width:100%;height:auto;display:block}
+.hs{position:absolute;transform:translate(-50%,-50%);cursor:pointer;border:none;background:transparent;padding:0;z-index:10;-webkit-tap-highlight-color:transparent}
+.hs-i{width:27px;height:27px;border-radius:50%;border:1.5px solid rgba(26,100,88,0.25);background:rgba(26,100,88,0.05);transition:all 0.1s;display:flex;align-items:center;justify-content:center;font-size:7.5px;color:var(--ink3);font-weight:700;line-height:1.1;text-align:center;font-family:var(--font);user-select:none}
+.hs:hover .hs-i{border-color:var(--teal);background:var(--teal-l);color:var(--teal);transform:scale(1.12)}
+.hs.r1 .hs-i{border-color:var(--rank1);background:rgba(184,50,40,0.13);color:var(--rank1);font-size:11px;font-weight:900}
+.hs.r2 .hs-i{border-color:var(--rank2);background:rgba(196,122,16,0.13);color:var(--rank2);font-size:11px;font-weight:900}
+.hs.r3 .hs-i{border-color:var(--rank3);background:rgba(36,113,163,0.13);color:var(--rank3);font-size:11px;font-weight:900}
+
+/* reselect overlay */
+.hs.reselect .hs-i{border-color:#888;background:rgba(0,0,0,0.08);animation:pulse 0.6s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.15)}}
+
+.rank-panel{flex:1;display:flex;flex-direction:column;gap:7px}
+.rank-hint{font-size:10px;color:var(--ink3);background:#FFF8E4;border:1px solid #EDD880;border-radius:7px;padding:7px 10px;line-height:1.75}
+.rank-slot{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px dashed var(--border2);border-radius:8px;padding:8px 11px;min-height:44px;transition:all 0.14s}
+.rank-slot.f1{border-color:var(--rank1);border-style:solid;background:rgba(184,50,40,0.04)}
+.rank-slot.f2{border-color:var(--rank2);border-style:solid;background:rgba(196,122,16,0.04)}
+.rank-slot.f3{border-color:var(--rank3);border-style:solid;background:rgba(36,113,163,0.04)}
+.rank-badge{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:12px;color:#ccc;border:1.5px solid #ddd;flex-shrink:0;font-weight:700}
+.rank-slot.f1 .rank-badge{color:#fff;background:var(--rank1);border-color:var(--rank1)}
+.rank-slot.f2 .rank-badge{color:#fff;background:var(--rank2);border-color:var(--rank2)}
+.rank-slot.f3 .rank-badge{color:#fff;background:var(--rank3);border-color:var(--rank3)}
+.rank-name{font-size:12px;font-weight:700;flex:1}
+.rank-empty{font-size:11px;color:var(--ink3);font-style:italic;flex:1}
+
+/* ══ OPQRST QUESTIONS ══ */
+.q-block{margin-bottom:14px;padding:13px 14px;background:var(--paper);border-radius:9px;border:1px solid var(--border)}
+.q-tag{display:inline-flex;align-items:center;gap:5px;margin-bottom:6px}
+.q-letter{font-family:var(--display);font-size:15px;font-weight:700;color:var(--teal);background:var(--teal-l);border:1px solid #A8D4CC;width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+.q-key{font-size:9px;font-weight:700;letter-spacing:0.12em;color:var(--teal);text-transform:uppercase}
+.q-question{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:8px;line-height:1.45}
+.q-sub{font-size:10px;color:var(--ink3);margin-bottom:7px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;background:var(--paper2);border:1px solid var(--border2);border-radius:16px;padding:4px 10px;font-size:11px;cursor:pointer;transition:all 0.1s;user-select:none;font-family:var(--font);color:var(--ink2)}
+.chip:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-l)}
+.chip.on{border-color:var(--teal);background:var(--teal-l);color:var(--teal);font-weight:700}
+.chip-grp-label{font-size:9px;font-weight:700;padding:3px 7px;border-radius:10px;align-self:center}
+.chip-grp-label.bad{background:var(--red-l);color:var(--red)}
+.chip-grp-label.good{background:var(--teal-l);color:var(--teal)}
+.prov-groups{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:8px}
+.prov-group{border-radius:12px;padding:13px 14px;border:1.5px solid var(--border2)}
+.prov-group .chips{margin-bottom:0;gap:8px}
+.prov-group-title{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:900;letter-spacing:0.04em;margin-bottom:10px}
+.prov-group-title .chip-grp-label{font-size:14px;padding:6px 11px;border-radius:999px}
+.prov-group.bad{background:#FFF1F0;border-color:#F0B9B4}
+.prov-group.bad .prov-group-title{color:var(--red)}
+.prov-group.good{background:#EEF8F6;border-color:#A8D4CC}
+.prov-group.good .prov-group-title{color:var(--teal)}
+.prov-group .chip{font-size:15px;padding:10px 15px;min-height:42px}
+.prov-group.bad .chip.on{border-color:var(--red);background:var(--red-l);color:var(--red)}
+.prov-group.good .chip.on{border-color:var(--teal);background:var(--teal-l);color:var(--teal)}
+.vas-wrap{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.vas-wrap input[type=range]{flex:1;appearance:none;height:4px;background:linear-gradient(to right,var(--teal) 0%,var(--teal) var(--pct,50%),var(--border2) var(--pct,50%),var(--border2) 100%);border-radius:2px;outline:none;border:none;padding:0;cursor:pointer}
+.vas-wrap input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--teal);border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,0.2);cursor:pointer}
+.vas-val{font-family:var(--display);font-size:20px;color:var(--teal);width:26px;text-align:center;flex-shrink:0;font-weight:700}
+.vas-help{font-size:15px;line-height:1.6;color:var(--ink2);font-weight:700;margin:2px 0 10px}
+.vas-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--ink3)}
+
+/* ══ ADL ══ */
+.adl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.adl-item .adl-lbl{font-size:10px;font-weight:700;letter-spacing:0.07em;color:var(--ink2);margin-bottom:5px}
+
+/* ══ OUTPUT ══ */
+.output-panel{background:#1C2128;border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.out-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.out-title{font-size:10px;font-weight:700;letter-spacing:0.13em;color:#7A9BB5;text-transform:uppercase}
+.out-txt{font-family:'Courier New',monospace;font-size:10.5px;color:#C8DAE8;line-height:1.9;white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,0.22);border-radius:6px;padding:11px 13px;min-height:80px}
+
+/* ══ ALL OUTPUTS ══ */
+.all-outputs{padding:20px 26px 48px;max-width:780px;width:100%;display:none}
+.ao-head{font-family:var(--display);font-size:20px;margin-bottom:5px;font-weight:700}
+.ao-sub{font-size:11px;color:var(--ink3);margin-bottom:16px}
+.ao-item{background:var(--paper2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px}
+.ao-item-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+.ao-pt-name{font-weight:700;font-size:14px}
+.ao-txt{font-family:'Courier New',monospace;font-size:10px;color:var(--ink2);line-height:1.8;white-space:pre-wrap;background:var(--paper);border-radius:6px;padding:9px 11px;max-height:140px;overflow:hidden;transition:max-height 0.3s}
+.ao-txt.expanded{max-height:2000px}
+.ao-item-footer{display:flex;gap:5px;margin-top:7px}
+
+/* drive button */
+.btn-drive{background:#1565C0;color:#fff}.btn-drive:hover{background:#0D47A1}
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C2128;color:#C8DAE8;font-size:12px;font-weight:700;padding:10px 20px;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.3);opacity:0;transition:opacity .3s;pointer-events:none;z-index:9999;white-space:nowrap}
+.toast.show{opacity:1}
+
+/* ══ STEP UI FOR iPad ══ */
+.step-progress{background:var(--paper2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin:0 0 14px;box-shadow:0 1px 4px rgba(26,24,20,0.04)}
+.step-progress-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.step-count{font-size:15px;font-weight:900;color:var(--ink);letter-spacing:0.04em}
+.step-title-now{font-size:13px;font-weight:700;color:var(--teal);text-align:right;line-height:1.4}
+.step-bar{height:8px;background:var(--paper);border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+.step-bar-fill{height:100%;width:0;background:var(--teal);border-radius:999px;transition:width .22s ease}
+.step-panel{display:none}
+.step-panel.active{display:block}
+.step-body>.card{margin-bottom:14px}
+.step-body>.q-block,.step-body>.field,.step-body>.g2{margin-bottom:14px}
+.step-complete{background:var(--paper2);border:1px solid var(--border);border-radius:var(--radius);padding:34px 24px;margin-bottom:14px;text-align:center;min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.step-complete-title{font-family:var(--display);font-size:30px;font-weight:700;margin-bottom:14px;color:var(--ink);line-height:1.65;white-space:pre-line}
+.step-complete-sub{font-size:15px;color:var(--ink2);line-height:1.7;margin-bottom:22px}
+.staff-confirm-btn{font-size:18px;padding:15px 30px;border-radius:10px;background:var(--teal);color:#fff;min-width:190px;justify-content:center}
+.staff-review-view{display:none;background:var(--paper2);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.staff-review-title{font-family:var(--display);font-size:24px;font-weight:700;margin-bottom:6px;color:var(--ink)}
+.staff-review-sub{font-size:14px;color:var(--ink2);line-height:1.7;margin-bottom:14px}
+.staff-tools{display:none}
+.hone-soap-wrap{background:#F7FBFA;border:2px solid #A8D4CC;border-radius:10px;padding:14px;margin:12px 0 14px}
+.hone-soap-title{font-size:14px;font-weight:900;color:var(--teal);letter-spacing:0.04em;margin-bottom:6px}
+.hone-soap-meta{font-size:12px;font-weight:700;color:var(--ink2);margin-bottom:8px}
+.hone-soap-box{background:#fff;border:1px solid var(--border2);border-radius:8px;padding:12px;font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.hone-copy-btn{background:var(--ink);color:#fff;margin-top:10px}
+.staff-soap-box{background:#1C2128;border-radius:10px;padding:14px;margin:12px 0;color:#C8DAE8;font-family:'Courier New',monospace;font-size:12px;line-height:1.9;white-space:pre-wrap;word-break:break-word;min-height:180px}
+.staff-crosssell-box{background:#FFF8E4;border:1px solid #EDD880;border-radius:10px;padding:14px;margin:12px 0 14px;color:var(--ink2);font-size:13px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
+.staff-crosssell-title{font-size:14px;font-weight:900;color:var(--amber);margin-bottom:8px;letter-spacing:0.04em}
+.staff-action-row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 14px}
+.staff-action-row .btn{font-size:14px;padding:11px 16px}
+.staff-back-btn{background:var(--paper);color:var(--ink2);border:1px solid var(--border2)}
+.staff-copy-btn{background:var(--teal);color:#fff}
+.staff-drive-link{display:none!important;margin:8px 0 14px;padding:10px 12px;border:1px solid #A8D4CC;background:var(--teal-l);border-radius:9px;font-size:14px;font-weight:700}
+.staff-drive-link a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+body.patient-completion-mode .fh-actions,body.patient-completion-mode .tab-bar{display:none!important}
+body.patient-completion-mode .form-hdr{justify-content:center;text-align:center;border-bottom-color:var(--border)}
+.step-nav{display:flex;justify-content:space-between;gap:12px;margin:18px 0 18px;padding-top:14px;border-top:1px solid var(--border)}
+.step-nav .btn{font-size:15px;padding:13px 22px;border-radius:9px;min-width:128px;justify-content:center}
+.step-prev{background:var(--paper2);color:var(--ink2);border:1px solid var(--border2)}
+.step-prev:disabled{opacity:.35;cursor:not-allowed}
+.step-next{background:var(--teal);color:#fff;margin-left:auto}
+.step-next:hover{background:var(--teal-m)}
+.step-panel .sec-title{font-size:16px}
+.step-panel .field label{font-size:12px;letter-spacing:0.06em;text-transform:none;color:var(--ink2)}
+.step-panel .field input,.step-panel .field select,.step-panel .field textarea{font-size:17px;padding:13px 14px;border-radius:9px;min-height:48px}
+.step-panel .field textarea{min-height:110px}
+.step-panel .q-question{font-size:17px;line-height:1.55;margin-bottom:12px}
+.step-panel .q-sub{font-size:14px}
+.step-panel .chip{font-size:15px;padding:10px 15px;border-radius:999px;min-height:42px}
+.step-panel .chip-grp-label{font-size:13px;padding:9px 12px}
+.step-panel .q-block{padding:18px;border-radius:10px}
+.step-panel .adl-item .adl-lbl{font-size:14px;margin-bottom:8px;color:var(--ink)}
+.step-panel .vas-val{font-size:30px;width:42px}
+.step-panel .vas-wrap input[type=range]{height:8px}
+.step-panel .vas-wrap input[type=range]::-webkit-slider-thumb{width:30px;height:30px}
+.step-panel .vas-labels{font-size:12px}
+@media (max-width:900px){.form-area{padding:16px 16px 40px;max-width:none}.form-hdr{align-items:flex-start;gap:10px}.fh-actions{flex-wrap:wrap}.g2,.g3,.adl-grid{grid-template-columns:1fr}.body-map-area{flex-direction:column}.body-views-wrap{width:100%;justify-content:center}.body-svg-wrap{width:140px}.rank-panel{width:100%}.step-progress-top{align-items:flex-start;flex-direction:column}.step-title-now{text-align:left}.step-nav .btn{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <button class="sb-toggle" id="sb-toggle" onclick="toggleSidebar()" title="サイドバーを開閉">◀</button>
+    <div class="sb-head-content">
+      <div class="sb-clinic">接骨院 · New Patient</div>
+      <div class="sb-title">新患カウンセリング管理</div>
+      <div class="sb-date" id="sb-date"></div>
+    </div>
+  </div>
+  <button class="sb-add" onclick="addPatient()"><span class="sb-add-icon">＋</span><span class="sb-add-text"> 新患を追加</span></button>
+  <div class="sb-section-label">本日の新患</div>
+  <div class="patient-list" id="pt-list"></div>
+  <div class="sb-footer" id="sb-count">患者数：0人</div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<main class="main" id="main">
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">🏥</div>
+    <div class="empty-txt">患者を選択または追加してください</div>
+    <div class="empty-sub">左の「＋ 新患を追加」ボタンから開始</div>
+  </div>
+
+  <div class="tab-bar" id="tab-bar" style="display:none">
+    <button class="tab active" id="tab-form" onclick="switchTab('form')">カウンセリング入力</button>
+    <button class="tab" id="tab-all" onclick="switchTab('all')">保存済み一覧 <span class="tab-badge" id="saved-count">0</span></button>
+  </div>
+
+  <!-- ══ FORM ══ -->
+  <div class="form-area" id="form-area" style="display:none">
+
+    <div class="form-hdr">
+      <div>
+        <div class="fh-label">編集中の患者</div>
+        <div class="fh-name" id="fh-name">—</div>
+      </div>
+      <div class="fh-actions">
+        <button class="btn btn-gen" onclick="generate()">📋 SOAPテキスト生成</button>
+        <button class="btn btn-save" onclick="savePatient()">💾 保存</button>
+        <button class="btn btn-drive" onclick="shareDrive()">🔺 Driveに保存</button>
+        <button class="btn btn-copy" id="panel-send-btn" onclick="sendInterviewSummaryToPanel()">📺 タッチパネルへ送信</button>
+      </div>
+    </div>
+
+    <!-- ① 基本情報（シンプル版） -->
+    <div class="card">
+      <div class="sec-head"><div class="sec-num">1</div><div class="sec-title">基本情報</div></div>
+
+      <!-- 氏名：テキスト入力 -->
+      <div class="field" style="margin-bottom:12px">
+        <label>お名前</label>
+        <input type="text" id="b-name" placeholder="例）山田 太郎" oninput="syncName()" style="font-size:15px;padding:10px 12px">
+      </div>
+
+      <div class="g2">
+        <div class="field">
+          <label>いつから痛みがありますか？（受傷・発症日）</label>
+          <input type="date" id="b-onset">
+        </div>
+        <div class="field">
+          <label>きっかけは何ですか？（受傷原因）</label>
+          <select id="b-cause">
+            <option value="">選択してください</option>
+            <option>スポーツ中</option>
+            <option>仕事中（労災）</option>
+            <option>交通事故</option>
+            <option>日常生活中</option>
+            <option>原因不明・気づいたら</option>
+            <option>その他</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 主訴部位（人体図） -->
+    <div class="card">
+      <div class="sec-head"><div class="sec-num">2</div><div class="sec-title">一番つらいところはどこですか？</div><div class="sec-badge">最大3か所・順位つき</div></div>
+      <div class="body-map-area">
+        <div class="body-views-wrap">
+          <!-- FRONT -->
+          <div class="view-col">
+            <div class="view-lbl">体の前側</div>
+            <div class="body-svg-wrap">
+              <svg viewBox="0 0 160 380" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="80" cy="28" rx="22" ry="26" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1.2"/>
+                <rect x="72" y="52" width="16" height="18" rx="4" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="42" y="68" width="76" height="100" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1.2"/>
+                <rect x="18" y="70" width="22" height="60" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="120" y="70" width="22" height="60" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="14" y="132" width="20" height="55" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="126" y="132" width="20" height="55" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="24" cy="200" rx="10" ry="14" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="136" cy="200" rx="10" ry="14" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="44" y="166" width="72" height="38" rx="8" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1.2"/>
+                <rect x="44" y="202" width="30" height="70" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="86" y="202" width="30" height="70" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="46" y="274" width="26" height="65" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="88" y="274" width="26" height="65" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="59" cy="350" rx="14" ry="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="101" cy="350" rx="14" ry="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <line x1="80" y1="68" x2="80" y2="168" stroke="#C4B5A5" stroke-width="0.5" stroke-dasharray="3 3" opacity="0.4"/>
+              </svg>
+              <!-- 前面 hotspots（日常語） -->
+              <button class="hs" data-id="f-head" data-label="頭" style="left:50%;top:7.5%" onclick="tapSpot(this)"><div class="hs-i">頭</div></button>
+              <button class="hs" data-id="f-neck" data-label="首（前）" style="left:50%;top:19%" onclick="tapSpot(this)"><div class="hs-i">首</div></button>
+              <button class="hs" data-id="f-lsho" data-label="左肩（前）" style="left:13%;top:22%" onclick="tapSpot(this)"><div class="hs-i">左肩</div></button>
+              <button class="hs" data-id="f-rsho" data-label="右肩（前）" style="left:87%;top:22%" onclick="tapSpot(this)"><div class="hs-i">右肩</div></button>
+              <button class="hs" data-id="f-chest" data-label="胸・みぞおち" style="left:50%;top:30%" onclick="tapSpot(this)"><div class="hs-i">胸</div></button>
+              <button class="hs" data-id="f-lelb" data-label="左ひじ" style="left:10%;top:38%" onclick="tapSpot(this)"><div class="hs-i">左ひじ</div></button>
+              <button class="hs" data-id="f-relb" data-label="右ひじ" style="left:90%;top:38%" onclick="tapSpot(this)"><div class="hs-i">右ひじ</div></button>
+              <button class="hs" data-id="f-abd" data-label="おなか" style="left:50%;top:39%" onclick="tapSpot(this)"><div class="hs-i">おなか</div></button>
+              <button class="hs" data-id="f-lwri" data-label="左手首・手" style="left:10%;top:52%" onclick="tapSpot(this)"><div class="hs-i">左手首</div></button>
+              <button class="hs" data-id="f-rwri" data-label="右手首・手" style="left:90%;top:52%" onclick="tapSpot(this)"><div class="hs-i">右手首</div></button>
+              <button class="hs" data-id="f-hip" data-label="股のつけ根（股関節）" style="left:50%;top:49%" onclick="tapSpot(this)"><div class="hs-i">股関節</div></button>
+              <button class="hs" data-id="f-lthigh" data-label="左ふともも（前）" style="left:35%;top:60%" onclick="tapSpot(this)"><div class="hs-i">左もも</div></button>
+              <button class="hs" data-id="f-rthigh" data-label="右ふともも（前）" style="left:65%;top:60%" onclick="tapSpot(this)"><div class="hs-i">右もも</div></button>
+              <button class="hs" data-id="f-lkne" data-label="左ひざ" style="left:35%;top:73%" onclick="tapSpot(this)"><div class="hs-i">左ひざ</div></button>
+              <button class="hs" data-id="f-rkne" data-label="右ひざ" style="left:65%;top:73%" onclick="tapSpot(this)"><div class="hs-i">右ひざ</div></button>
+              <button class="hs" data-id="f-lank" data-label="左足首・足" style="left:35%;top:90%" onclick="tapSpot(this)"><div class="hs-i">左足首</div></button>
+              <button class="hs" data-id="f-rank" data-label="右足首・足" style="left:65%;top:90%" onclick="tapSpot(this)"><div class="hs-i">右足首</div></button>
+            </div>
+          </div>
+          <!-- BACK -->
+          <div class="view-col">
+            <div class="view-lbl">体の後ろ側</div>
+            <div class="body-svg-wrap">
+              <svg viewBox="0 0 160 380" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="80" cy="28" rx="22" ry="26" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1.2"/>
+                <rect x="72" y="52" width="16" height="18" rx="4" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="42" y="68" width="76" height="100" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1.2"/>
+                <ellipse cx="62" cy="90" rx="12" ry="16" fill="none" stroke="#C4B5A5" stroke-width="0.7" opacity="0.45"/>
+                <ellipse cx="98" cy="90" rx="12" ry="16" fill="none" stroke="#C4B5A5" stroke-width="0.7" opacity="0.45"/>
+                <line x1="80" y1="68" x2="80" y2="168" stroke="#C4B5A5" stroke-width="1" stroke-dasharray="4 4" opacity="0.4"/>
+                <rect x="18" y="70" width="22" height="60" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="120" y="70" width="22" height="60" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="14" y="132" width="20" height="55" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="126" y="132" width="20" height="55" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="24" cy="200" rx="10" ry="14" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="136" cy="200" rx="10" ry="14" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="44" y="166" width="72" height="38" rx="8" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1.2"/>
+                <rect x="44" y="202" width="30" height="70" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="86" y="202" width="30" height="70" rx="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="46" y="274" width="26" height="65" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <rect x="88" y="274" width="26" height="65" rx="9" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="59" cy="350" rx="14" ry="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+                <ellipse cx="101" cy="350" rx="14" ry="10" fill="#EDE8E0" stroke="#C4B5A5" stroke-width="1"/>
+              </svg>
+              <!-- 後面 hotspots（日常語） -->
+              <button class="hs" data-id="b-head" data-label="後頭部・頭の後ろ" style="left:50%;top:7.5%" onclick="tapSpot(this)"><div class="hs-i">頭の後ろ</div></button>
+              <button class="hs" data-id="b-neck" data-label="首の後ろ" style="left:50%;top:19%" onclick="tapSpot(this)"><div class="hs-i">首の後ろ</div></button>
+              <button class="hs" data-id="b-lsho" data-label="左肩（背中側）" style="left:13%;top:22%" onclick="tapSpot(this)"><div class="hs-i">左肩</div></button>
+              <button class="hs" data-id="b-rsho" data-label="右肩（背中側）" style="left:87%;top:22%" onclick="tapSpot(this)"><div class="hs-i">右肩</div></button>
+              <button class="hs" data-id="b-upper" data-label="肩甲骨のあいだ（背中上部）" style="left:50%;top:27%" onclick="tapSpot(this)"><div class="hs-i">肩甲骨</div></button>
+              <button class="hs" data-id="b-mid" data-label="背中の真ん中" style="left:50%;top:35%" onclick="tapSpot(this)"><div class="hs-i">背中</div></button>
+              <button class="hs" data-id="b-low" data-label="腰" style="left:50%;top:46%" onclick="tapSpot(this)"><div class="hs-i">腰</div></button>
+              <button class="hs" data-id="b-glute" data-label="おしり・仙骨まわり" style="left:50%;top:53%" onclick="tapSpot(this)"><div class="hs-i">おしり</div></button>
+              <button class="hs" data-id="b-lham" data-label="左もも裏（ハムストリングス）" style="left:35%;top:63%" onclick="tapSpot(this)"><div class="hs-i">左もも裏</div></button>
+              <button class="hs" data-id="b-rham" data-label="右もも裏（ハムストリングス）" style="left:65%;top:63%" onclick="tapSpot(this)"><div class="hs-i">右もも裏</div></button>
+              <button class="hs" data-id="b-lkne" data-label="左ひざ裏" style="left:35%;top:73%" onclick="tapSpot(this)"><div class="hs-i">左ひざ裏</div></button>
+              <button class="hs" data-id="b-rkne" data-label="右ひざ裏" style="left:65%;top:73%" onclick="tapSpot(this)"><div class="hs-i">右ひざ裏</div></button>
+              <button class="hs" data-id="b-lcalf" data-label="左ふくらはぎ" style="left:35%;top:82%" onclick="tapSpot(this)"><div class="hs-i">左ふくら</div></button>
+              <button class="hs" data-id="b-rcalf" data-label="右ふくらはぎ" style="left:65%;top:82%" onclick="tapSpot(this)"><div class="hs-i">右ふくら</div></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rank panel -->
+        <div class="rank-panel">
+          <div class="rank-hint">
+            👆 タップで部位を選んでください<br>
+            <b>1回目</b> → 第1位（赤・一番つらい）<br>
+            <b>2回目</b> → 第2位（橙）<br>
+            <b>3回目</b> → 第3位（青）<br>
+            <b>4回目</b> → 別の順位に変更 → もう1回で解除
+          </div>
+          <div class="rank-slot" id="slot1"><div class="rank-badge">1</div><div class="rank-empty" id="re1">一番つらい場所</div></div>
+          <div class="rank-slot" id="slot2"><div class="rank-badge">2</div><div class="rank-empty" id="re2">2番目につらい場所</div></div>
+          <div class="rank-slot" id="slot3"><div class="rank-badge">3</div><div class="rank-empty" id="re3">3番目につらい場所</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ OPQRST（問いかけ式） -->
+    <div class="card">
+      <div class="sec-head"><div class="sec-num">3</div><div class="sec-title">症状について教えてください</div><div class="sec-badge">OPQRST</div></div>
+
+      <!-- O: Onset -->
+      <div class="q-block">
+        <div class="q-tag"><div class="q-letter">O</div><div class="q-key">Onset</div></div>
+        <div class="q-question">いつ頃から症状がありますか？どんなきっかけでしたか？</div>
+        <div class="chips" id="O-c">
+          <span class="chip" onclick="tc(this,'O')">今日突然なった</span>
+          <span class="chip" onclick="tc(this,'O')">数日前から</span>
+          <span class="chip" onclick="tc(this,'O')">1週間くらい前から</span>
+          <span class="chip" onclick="tc(this,'O')">1か月以上前から</span>
+          <span class="chip" onclick="tc(this,'O')">半年以上前から</span>
+          <span class="chip" onclick="tc(this,'O')">何年も前から</span>
+          <span class="chip" onclick="tc(this,'O')">朝起きたらなっていた</span>
+          <span class="chip" onclick="tc(this,'O')">だんだん悪くなってきた</span>
+          <span class="chip" onclick="tc(this,'O')">繰り返している</span>
+        </div>
+        <div class="field"><input type="text" id="O-n" placeholder="詳しく教えてください（任意）"></div>
+      </div>
+
+      <!-- P: Provocation -->
+      <div class="q-block">
+        <div class="q-tag"><div class="q-letter">P</div><div class="q-key">Provocation</div></div>
+        <div class="q-question">どんなときに痛みが強くなりますか？逆に楽になるのはどんなときですか？</div>
+        <div class="prov-groups">
+          <div class="prov-group bad">
+            <div class="prov-group-title"><span class="chip-grp-label bad">痛くなる▲</span><span>痛くなる動作</span></div>
+            <div class="chips">
+              <span class="chip" onclick="tc(this,'Pb')">前に曲げると</span>
+              <span class="chip" onclick="tc(this,'Pb')">後ろに反ると</span>
+              <span class="chip" onclick="tc(this,'Pb')">座っていると</span>
+              <span class="chip" onclick="tc(this,'Pb')">立っていると</span>
+              <span class="chip" onclick="tc(this,'Pb')">歩くと</span>
+              <span class="chip" onclick="tc(this,'Pb')">朝起きたとき</span>
+              <span class="chip" onclick="tc(this,'Pb')">動き始め</span>
+              <span class="chip" onclick="tc(this,'Pb')">重いものを持つと</span>
+              <span class="chip" onclick="tc(this,'Pb')">くしゃみ・せきで</span>
+            </div>
+          </div>
+          <div class="prov-group good">
+            <div class="prov-group-title"><span class="chip-grp-label good">楽になる▼</span><span>楽になる動作</span></div>
+            <div class="chips">
+              <span class="chip" onclick="tc(this,'Pg')">横になると</span>
+              <span class="chip" onclick="tc(this,'Pg')">安静にすると</span>
+              <span class="chip" onclick="tc(this,'Pg')">温めると</span>
+              <span class="chip" onclick="tc(this,'Pg')">冷やすと</span>
+              <span class="chip" onclick="tc(this,'Pg')">動いていると</span>
+              <span class="chip" onclick="tc(this,'Pg')">ストレッチすると</span>
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin-top:6px"><input type="text" id="P-n" placeholder="他に気になることがあれば（任意）"></div>
+      </div>
+
+      <!-- Q: Quality -->
+      <div class="q-block">
+        <div class="q-tag"><div class="q-letter">Q</div><div class="q-key">Quality</div></div>
+        <div class="q-question">痛みや不快感はどんな感じですか？当てはまるものを選んでください。</div>
+        <div class="chips">
+          <span class="chip" onclick="tc(this,'Q')">ズキズキする</span>
+          <span class="chip" onclick="tc(this,'Q')">ズーンと重い</span>
+          <span class="chip" onclick="tc(this,'Q')">刺すように痛い</span>
+          <span class="chip" onclick="tc(this,'Q')">しびれる・ジンジンする</span>
+          <span class="chip" onclick="tc(this,'Q')">こったような感じ</span>
+          <span class="chip" onclick="tc(this,'Q')">張っている感じ</span>
+          <span class="chip" onclick="tc(this,'Q')">熱い・焼けるような感じ</span>
+          <span class="chip" onclick="tc(this,'Q')">腫れている感じ</span>
+          <span class="chip" onclick="tc(this,'Q')">力が入らない</span>
+        </div>
+        <div class="field" style="margin-top:6px"><input type="text" id="Q-n" placeholder="言葉で表すと？（任意）"></div>
+      </div>
+
+      <!-- R: Radiation -->
+      <div class="q-block">
+        <div class="q-tag"><div class="q-letter">R</div><div class="q-key">Radiation</div></div>
+        <div class="q-question">痛みはその場所だけですか？どこかに広がったり、走ったりしますか？</div>
+        <div class="chips">
+          <span class="chip" onclick="tc(this,'R')">その場所だけ</span>
+          <span class="chip" onclick="tc(this,'R')">腕・手の方へ広がる</span>
+          <span class="chip" onclick="tc(this,'R')">足の方へ広がる</span>
+          <span class="chip" onclick="tc(this,'R')">背中に広がる</span>
+          <span class="chip" onclick="tc(this,'R')">左右両側に感じる</span>
+          <span class="chip" onclick="tc(this,'R')">指先まで走る</span>
+        </div>
+        <div class="field" style="margin-top:6px"><input type="text" id="R-n" placeholder="どのあたりまで広がりますか？（任意）"></div>
+      </div>
+
+      <!-- S: Severity -->
+      <div class="q-block">
+        <div class="q-tag"><div class="q-letter">S</div><div class="q-key">Severity</div></div>
+        <div class="q-question">今の痛みは0〜10でどのくらいですか？（0＝全く痛くない、10＝これ以上ない痛み）</div>
+        <div class="vas-help">丸いつまみを左右に動かして、今の痛みの強さを選んでください</div>
+        <div class="vas-wrap">
+          <input type="range" id="vas" min="0" max="10" value="5" oninput="uVas(this)">
+          <div class="vas-val" id="vas-v">5</div>
+        </div>
+        <div class="vas-labels"><span>0：全く痛くない</span><span>10：最大の痛み</span></div>
+        <div class="q-sub" style="margin-top:10px;margin-bottom:5px">痛みの頻度はどうですか？</div>
+        <div class="chips">
+          <span class="chip" onclick="tc(this,'Sf')">ずっと痛い</span>
+          <span class="chip" onclick="tc(this,'Sf')">動いたときだけ</span>
+          <span class="chip" onclick="tc(this,'Sf')">じっとしていても痛い</span>
+          <span class="chip" onclick="tc(this,'Sf')">夜中も痛くて眠れない</span>
+          <span class="chip" onclick="tc(this,'Sf')">波がある</span>
+        </div>
+      </div>
+
+      <!-- T: Time -->
+      <div class="q-block">
+        <div class="q-tag"><div class="q-letter">T</div><div class="q-key">Time</div></div>
+        <div class="q-question">最初と比べて、症状は変わっていますか？</div>
+        <div class="chips">
+          <span class="chip" onclick="tc(this,'Tt')">だんだん悪くなっている</span>
+          <span class="chip" onclick="tc(this,'Tt')">少しずつ良くなっている</span>
+          <span class="chip" onclick="tc(this,'Tt')">変わっていない</span>
+          <span class="chip" onclick="tc(this,'Tt')">良くなったり悪くなったり</span>
+        </div>
+        <div class="field" style="margin-top:6px"><input type="text" id="T-n" placeholder="他に気になることがあれば（任意）"></div>
+      </div>
+
+      <!-- 自由記述 -->
+      <div class="field" style="margin-top:4px">
+        <label>その他・何でも話してください（自由記述）</label>
+        <textarea id="free" placeholder="患者さんの言葉で自由に記録してください"></textarea>
+      </div>
+      <div class="g2" style="margin-top:10px">
+        <div class="field"><label>過去に同じような症状や手術はありましたか？（既往歴）</label><input type="text" id="hist" placeholder="例）5年前に腰椎ヘルニア、右ひざ手術など"></div>
+        <div class="field"><label>今飲んでいる薬や通っている病院はありますか？</label><input type="text" id="meds" placeholder="例）血圧の薬、整形外科に通院中など"></div>
+      </div>
+      <div class="q-block" style="margin-top:10px">
+        <div class="q-question">電気治療を受けて具合が悪くなったことはありますか？</div>
+        <div class="chips">
+          <span class="chip" onclick="tc(this,'elec')">はい</span>
+          <span class="chip" onclick="tc(this,'elec')">いいえ</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ④ ADL -->
+    <div class="card">
+      <div class="sec-head"><div class="sec-num">4</div><div class="sec-title">日常生活への影響はありますか？</div></div>
+      <div class="adl-grid">
+        <div class="adl-item"><div class="adl-lbl">歩く・移動する</div><div class="chips"><span class="chip" onclick="tc(this,'aw')">問題ない</span><span class="chip" onclick="tc(this,'aw')">少し不安</span><span class="chip" onclick="tc(this,'aw')">かばって歩く</span><span class="chip" onclick="tc(this,'aw')">杖が必要</span></div></div>
+        <div class="adl-item"><div class="adl-lbl">立つ・座る</div><div class="chips"><span class="chip" onclick="tc(this,'as')">問題ない</span><span class="chip" onclick="tc(this,'as')">少し辛い</span><span class="chip" onclick="tc(this,'as')">かなり辛い</span><span class="chip" onclick="tc(this,'as')">手が必要</span></div></div>
+        <div class="adl-item"><div class="adl-lbl">着替え・お風呂</div><div class="chips"><span class="chip" onclick="tc(this,'ad')">問題ない</span><span class="chip" onclick="tc(this,'ad')">少し辛い</span><span class="chip" onclick="tc(this,'ad')">かなり辛い</span></div></div>
+        <div class="adl-item"><div class="adl-lbl">眠れていますか？</div><div class="chips"><span class="chip" onclick="tc(this,'asl')">よく眠れる</span><span class="chip" onclick="tc(this,'asl')">寝返りが辛い</span><span class="chip" onclick="tc(this,'asl')">痛みで目が覚める</span><span class="chip" onclick="tc(this,'asl')">眠れない</span></div></div>
+        <div class="adl-item"><div class="adl-lbl">仕事・家事</div><div class="chips"><span class="chip" onclick="tc(this,'awk')">普通にできる</span><span class="chip" onclick="tc(this,'awk')">なんとかできる</span><span class="chip" onclick="tc(this,'awk')">休んでいる</span></div></div>
+        <div class="adl-item"><div class="adl-lbl">趣味・スポーツ</div><div class="chips"><span class="chip" onclick="tc(this,'asp')">続けられている</span><span class="chip" onclick="tc(this,'asp')">少し制限している</span><span class="chip" onclick="tc(this,'asp')">やめている</span><span class="chip" onclick="tc(this,'asp')">元々していない</span></div></div>
+      </div>
+      <div class="field full" style="margin-top:10px"><label>治ったら何をしたいですか？（目標・希望）</label><input type="text" id="adl-goal" placeholder="例）来月の野球に出たい・孫と公園を歩きたい"></div>
+    </div>
+
+    <!-- GENERATE -->
+    <button class="btn btn-gen" style="width:100%;padding:12px;font-size:13px;margin-bottom:10px;border-radius:var(--radius)" onclick="generate()">📋 SOAPテキストを生成する</button>
+
+    <!-- OUTPUT -->
+    <div class="output-panel">
+      <div class="out-head">
+        <div class="out-title">▎ SOAP貼り付け用テキスト（H-one へコピペ）</div>
+        <button class="btn btn-copy btn-sm" id="copy-btn" onclick="copyOut()">📄 コピー</button>
+          <button class="btn btn-drive btn-sm" onclick="shareDrive()">🔺 Drive</button>
+      </div>
+      <div class="out-txt" id="out-txt">「テキストを生成する」ボタンを押してください。</div>
+    </div>
+
+  </div><!-- /form-area -->
+
+  <!-- ══ ALL OUTPUTS ══ -->
+  <div class="all-outputs" id="all-outputs">
+    <div class="ao-head">本日の保存済みカルテ</div>
+    <div class="ao-sub" id="ao-sub"></div>
+    <div id="ao-list"></div>
+    <div style="margin-top:14px">
+      <button class="btn btn-gen" onclick="copyAll()">📋 全員分をまとめてコピー</button>
+      <button class="btn btn-drive" style="margin-top:8px" onclick="shareAllDrive()">🔺 全員分をDriveに保存</button>
+    </div>
+  </div>
+
+</main>
+</div><!-- /layout -->
+
+<script>
+// ══ STATE ══
+let patients=[], currentId=null, chipData={}, ranks=[null,null,null];
+const RC=['r1','r2','r3'], RL=['①','②','③'], EMPTY=['一番つらい場所','2番目につらい場所','3番目につらい場所'];
+const INTERVIEW_API_URL = "https://script.google.com/macros/s/AKfycbyzCfC3jNvEQWHLJ3v_smTg_KpkDR8AIRMBP1d4o0D5IgjGIlzFLASN7fPUDaWQlPA/exec";
+function isInterviewApiConfigured(){return INTERVIEW_API_URL&&!INTERVIEW_API_URL.includes('XXXXXXXXXXXXXXXX');}
+async function postToAppsScript(payload,{readJson=false}={}){
+  if(!isInterviewApiConfigured())throw new Error('INTERVIEW_API_URLが未設定です');
+  try{
+    const res=await fetch(INTERVIEW_API_URL,{method:'POST',body:JSON.stringify(payload)});
+    const text=readJson?await res.text():'';
+    if(!res.ok)throw new Error(`Apps Script error ${res.status}`);
+    let data={};
+    if(readJson&&text){try{data=JSON.parse(text);}catch(e){data={raw:text};}}
+    return {ok:true,data,opaque:false};
+  }catch(e){
+    console.warn('通常POSTに失敗したためno-corsで再送します',e);
+    await fetch(INTERVIEW_API_URL,{method:'POST',mode:'no-cors',body:JSON.stringify(payload)});
+    return {ok:true,data:{},opaque:true};
+  }
+}
+// ── STEP UI ──
+const STEP_LABELS=['基本情報','主訴部位','発症時期・きっかけ','痛くなる動作・楽になる動作','痛みの質','痛みの広がり','痛みの強さ・頻度','症状の変化','自由記述・既往歴・服薬','日常生活への影響','電気治療の確認','目標・希望','入力完了'];
+let currentStepIndex=0, staffReviewMode=false;
+function makeStepPanel(i){
+  const panel=document.createElement('section');
+  panel.className='step-panel';
+  panel.dataset.step=String(i);
+  panel.innerHTML=`<div class="step-body"></div><div class="step-nav"><button type="button" class="btn step-prev" onclick="prevStep()">戻る</button><button type="button" class="btn step-next" onclick="nextStep()">次へ</button></div>`;
+  return panel;
+}
+function initStepUi(){
+  const form=document.getElementById('form-area');
+  if(!form||document.getElementById('step-stack'))return;
+  const hdr=form.querySelector('.form-hdr');
+  const progress=document.createElement('div');
+  progress.className='step-progress';
+  progress.innerHTML='<div class="step-progress-top"><div class="step-count" id="step-count">終了まで 1 / 13</div><div class="step-title-now" id="step-title-now"></div></div><div class="step-bar"><div class="step-bar-fill" id="step-bar-fill"></div></div>';
+  hdr.insertAdjacentElement('afterend',progress);
+  const stack=document.createElement('div');
+  stack.id='step-stack';
+  progress.insertAdjacentElement('afterend',stack);
+  const panels=STEP_LABELS.map((_,i)=>{const p=makeStepPanel(i);stack.appendChild(p);return p;});
+  const body=i=>panels[i].querySelector('.step-body');
+  const move=(el,i)=>{if(el)body(i).appendChild(el);};
+  const cards=[...form.children].filter(el=>el.classList&&el.classList.contains('card'));
+  const basicCard=cards[0], bodyCard=cards[1], opqrstCard=cards[2], adlCard=cards[3];
+  const onsetGrid=basicCard?.querySelector('#b-onset')?.closest('.g2');
+  move(basicCard,0);
+  move(bodyCard,1);
+  move(onsetGrid,2);
+  const qBlocks=opqrstCard?[...opqrstCard.querySelectorAll('.q-block')]:[];
+  move(qBlocks[0],2);
+  move(qBlocks[1],3);
+  move(qBlocks[2],4);
+  move(qBlocks[3],5);
+  move(qBlocks[4],6);
+  move(qBlocks[5],7);
+  move(opqrstCard?.querySelector('#free')?.closest('.field'),8);
+  move(opqrstCard?.querySelector('#hist')?.closest('.g2'),8);
+  const elecBlock=opqrstCard?.querySelector(".chip[onclick*='elec']")?.closest('.q-block')||qBlocks[6];
+  move(elecBlock,10);
+  if(opqrstCard)opqrstCard.remove();
+  const goalField=adlCard?.querySelector('#adl-goal')?.closest('.field');
+  move(adlCard,9);
+  move(goalField,11);
+  const complete=document.createElement('div');
+  complete.className='step-complete';
+  complete.id='patient-complete-view';
+  complete.innerHTML='<div class="step-complete-title">ご入力ありがとうございました。\nスタッフに端末をお渡しください。</div><div class="step-complete-sub">ここから先はスタッフが確認します。</div><button type="button" class="btn staff-confirm-btn" onclick="showStaffReview()">スタッフ確認</button>';
+  body(12).appendChild(complete);
+  const staffReview=document.createElement('div');
+  staffReview.className='staff-review-view';
+  staffReview.id='staff-review-view';
+  staffReview.innerHTML='<div class="staff-review-title">スタッフ確認</div><div class="staff-review-sub">患者入力内容をSOAP形式で確認できます。内容確認後、必要な操作をここから実行できます。</div><div class="staff-action-row"><button type="button" class="btn btn-drive" id="staff-drive-cloud-btn" onclick="saveSoapToDriveCloud()">DriveへSOAP保存</button><button type="button" class="btn btn-copy" onclick="sendPanelFromReview()">📺 タッチパネルへ送信</button><button type="button" class="btn staff-back-btn" onclick="returnToInputStep()">入力画面に戻る</button><button type="button" class="btn btn-gen" onclick="addPatient()">＋ 新患を追加</button></div><div class="hone-soap-wrap"><div class="hone-soap-title">【H-One貼付用SOAP：250文字以内】</div><div class="hone-soap-meta" id="hone-soap-count">H-One貼付用SOAP（0 / 250字）</div><div class="hone-soap-box" id="hone-soap-output">H-One用SOAPを作成しています。</div></div><div class="staff-soap-box" id="staff-soap-output">SOAPを作成しています。</div><div class="staff-crosssell-box"><div class="staff-crosssell-title">【施術者用メモ：自費提案候補】</div><div id="staff-crosssell-output">提案候補を作成しています。</div></div><div class="staff-drive-link" id="staff-drive-link"></div><div class="staff-tools" id="staff-tools"></div>';
+  body(12).appendChild(staffReview);
+  const staffTools=staffReview.querySelector('#staff-tools');
+  const generateBtn=[...form.children].find(el=>el.matches&&el.matches('button[onclick="generate()"]'));
+  const outputPanel=[...form.children].find(el=>el.classList&&el.classList.contains('output-panel'));
+  if(generateBtn)staffTools.appendChild(generateBtn);
+  if(outputPanel)staffTools.appendChild(outputPanel);
+  showStep(0);
+}
+function showStep(i){
+  const panels=[...document.querySelectorAll('.step-panel')];
+  if(!panels.length)return;
+  currentStepIndex=Math.max(0,Math.min(i,STEP_LABELS.length-1));
+  if(currentStepIndex!==STEP_LABELS.length-1)staffReviewMode=false;
+  panels.forEach((p,idx)=>p.classList.toggle('active',idx===currentStepIndex));
+  const count=document.getElementById('step-count');
+  const title=document.getElementById('step-title-now');
+  const fill=document.getElementById('step-bar-fill');
+  if(count)count.textContent=`終了まで ${currentStepIndex+1} / ${STEP_LABELS.length}`;
+  if(title)title.textContent=STEP_LABELS[currentStepIndex];
+  if(fill)fill.style.width=`${((currentStepIndex+1)/STEP_LABELS.length)*100}%`;
+  document.querySelectorAll('.step-panel').forEach((p,idx)=>{
+    const prev=p.querySelector('.step-prev');
+    const next=p.querySelector('.step-next');
+    if(prev)prev.disabled=idx===0;
+    if(next){
+      next.style.display=idx===STEP_LABELS.length-1?'none':'inline-flex';
+      next.textContent=idx===STEP_LABELS.length-2?'入力を完了する':'次へ';
+    }
+  });
+  const isComplete=currentStepIndex===STEP_LABELS.length-1;
+  const complete=document.getElementById('patient-complete-view');
+  const staff=document.getElementById('staff-review-view');
+  if(complete)complete.style.display=isComplete&&!staffReviewMode?'flex':'none';
+  if(staff)staff.style.display=isComplete&&staffReviewMode?'block':'none';
+  document.body.classList.toggle('patient-completion-mode',isComplete&&!staffReviewMode);
+  const main=document.getElementById('main');
+  if(main)main.scrollTop=0;
+}
+function nextStep(){saveCurrent();showStep(currentStepIndex+1);}
+function prevStep(){saveCurrent();showStep(currentStepIndex-1);}
+function buildSoapOutput(){
+  const raw=makeSoapText();
+  return raw
+    .replace('【SOAP要約】\n\n','')
+    .replace('【SOAP要約】','')
+    .replace(/S：\n/g,'【S：Subjective】\n')
+    .replace(/O：\n/g,'【O：Objective】\n')
+    .replace(/A：\n/g,'【A：Assessment】\n')
+    .replace(/P：\n/g,'【P：Plan】\n')
+    .trim();
+}
+function cleanHOneText(text){
+  const banned=['自費','クロスセル','売上','提案候補','おすすめメニュー','延長施術を提案','姿勢矯正メニューを提案','AI姿勢分析を提案','販売','単価','成約','誘導','キャンペーン','保険外','追加料金','メニュー説明'];
+  let t=String(text||'');
+  banned.forEach(w=>{t=t.split(w).join('');});
+  return t.replace(/原因は/g,'関連として').replace(/必ず改善/g,'改善を目指す').replace(/放置すると悪化/g,'経過確認を要す').replace(/自費施術が必要/g,'必要に応じて対応を検討').replace(/〇〇が原因/g,'関連の可能性').replace(/\s+/g,' ').trim();
+}
+function hLen(text){return [...String(text||'')].length;}
+function buildClinicalStaffMemo(){
+  const src=buildCrossSellMemo();
+  const lines=[];
+  if(src.includes('延長施術'))lines.push('必要に応じて施術時間確保を検討。');
+  if(src.includes('姿勢・動作負担')||src.includes('姿勢チェック')||src.includes('AI姿勢分析'))lines.push('必要に応じて姿勢・動作評価を検討。');
+  if(src.includes('下半身ケア'))lines.push('必要に応じて下肢負担への対応を検討。');
+  if(!lines.length||src.includes('強い自費提案候補はありません'))lines.push('まずは通常施術で状態確認を優先。');
+  return cleanHOneText([...new Set(lines)].join('\n'));
+}
+function shortParts(level){
+  const bodyRanks=selectedBodyRanks();
+  const bodies=bodyRanks.map(x=>x.label).join('・')||'主訴部位未選択';
+  const onset=v('b-onset')?new Date(v('b-onset')).toLocaleDateString('ja-JP'):'';
+  const worse=gc('Pb').split('・').filter(Boolean).slice(0,level>0?1:2).join('・');
+  const radiation=gc('R')||v('R-n');
+  const vas=Number(document.getElementById('vas')?.value||0);
+  const adlObj=buildAdlObject();
+  const adlItems=[];
+  if(adlObj.walk&&adlObj.walk!=='問題ない')adlItems.push('歩行');
+  if(adlObj.sitStand&&adlObj.sitStand!=='問題ない')adlItems.push('立座');
+  if(adlObj.dressBath&&adlObj.dressBath!=='問題ない')adlItems.push('更衣');
+  if(adlObj.sleep&&adlObj.sleep!=='よく眠れる')adlItems.push('睡眠');
+  if(adlObj.work&&adlObj.work!=='普通にできる')adlItems.push('仕事家事');
+  if(adlObj.sport&&adlObj.sport!=='続けられている'&&adlObj.sport!=='元々していない')adlItems.push('運動');
+  const adl=adlItems.slice(0,level>1?1:3).join('・');
+  const course=gc('Tt').split('・').filter(Boolean).slice(0,1).join('');
+  const neuro=(radiation&&radiation!=='その場所だけ')||gc('Q').includes('しびれる・ジンジンする')||gc('Q').includes('力が入らない');
+  const a=neuro?'関連部位負担と神経症状有無の確認要':'関連部位負担の関与を確認';
+  const pExtra=[];
+  const memo=buildClinicalStaffMemo();
+  if(level===0&&memo.includes('姿勢・動作評価'))pExtra.push('姿勢・動作評価');
+  if(level===0&&memo.includes('下肢負担'))pExtra.push('下肢負担対応');
+  if(level===0&&memo.includes('施術時間確保'))pExtra.push('施術時間確保');
+  const p=`疼痛部位、可動域、圧痛${neuro?'、神経所見':''}を確認し、刺激量調整と施術方針を検討${pExtra.length?'。必要に応じて'+pExtra.join('・')+'を検討':''}`;
+  return {
+    s:`S：${bodies}${onset?'。'+onset+'頃より':''}${worse?'、'+worse+'で増悪':''}${radiation?'、放散感'+(radiation==='その場所だけ'?'なし':'あり'):''}。`,
+    o:`O：NRS${vas}/10${adl?'、'+adl+'に支障':''}${course?'、'+course:''}。`,
+    a:`A：${a}。`,
+    p:`P：${p}。`
+  };
+}
+function buildShortSoapOutput(){
+  const variants=[];
+  for(let level=0;level<4;level++){
+    const p=shortParts(level);
+    variants.push(cleanHOneText(`${p.s}${p.o}${p.a}${p.p}`));
+  }
+  let text=variants.find(x=>hLen(x)<=250)||variants[variants.length-1];
+  if(hLen(text)>250){
+    const p=shortParts(3);
+    text=cleanHOneText(`${p.s}${p.o}${p.a}P：疼痛部位、可動域、圧痛、神経症状の有無を確認し、状態に応じ施術方針を検討。`);
+  }
+  if(hLen(text)>250)text=[...text].slice(0,249).join('')+'。';
+  return text;
+}
+function updateShortSoapView(){
+  const txt=buildShortSoapOutput();
+  const out=document.getElementById('hone-soap-output');
+  const count=document.getElementById('hone-soap-count');
+  if(out)out.textContent=txt;
+  if(count)count.textContent=`H-One貼付用SOAP（${hLen(txt)} / 250字）`;
+  return txt;
+}
+function copyShortSoapOutput(){
+  const txt=updateShortSoapView();
+  navigator.clipboard?.writeText(txt).then(()=>showT('H-One用SOAPをコピーしました。電子カルテへ貼り付けてください。',5000));
+}
+function buildCrossSellMemo(){
+  const bodyRanks=selectedBodyRanks();
+  const labels=bodyRanks.map(x=>x.label).join('、');
+  const vasScore=Number(document.getElementById('vas')?.value||0);
+  const adlObj=buildAdlObject();
+  const adlImpactCount=countAdlImpact(adlObj);
+  const onset=gc('O');
+  const worse=gc('Pb');
+  const cause=v('b-cause');
+  const free=v('free');
+  const qMemo=v('Q-n');
+  const oMemo=v('O-n');
+  const memo=[labels,onset,worse,cause,free,qMemo,oMemo].join('、');
+  const multiBody=bodyRanks.length>=2;
+  const repeatLike=onset.includes('繰り返している')||onset.includes('だんだん悪くなってきた')||gc('Tt').includes('だんだん悪くなっている');
+  const postureBody=/首|肩|背中|腰|股|骨盤|おしり/.test(labels);
+  const lowerBody=/足|ふくら|膝|ひざ|足首|もも|股/.test(labels);
+  const postureLoad=worse.includes('座っていると')||worse.includes('立っていると')||memo.includes('姿勢')||memo.includes('デスクワーク');
+  const lowerLoad=worse.includes('歩くと')||worse.includes('立っていると')||(adlObj.walk&&adlObj.walk!=='問題ない')||(adlObj.sitStand&&adlObj.sitStand!=='問題ない');
+  const unknownOrAsymmetry=cause==='原因不明・気づいたら'||memo.includes('左右')||memo.includes('片側')||memo.includes('差');
+  const lines=[];
+  if(vasScore>=6||adlImpactCount>=3||multiBody||repeatLike){
+    lines.push('延長施術の提案余地あり。\n痛みの部位だけでなく、周辺部位まで確認する時間を確保した方がよい可能性があります。');
+  }
+  if(postureBody||postureLoad||repeatLike){
+    lines.push('姿勢・動作負担の確認余地あり。\n首肩・腰・骨盤まわりの負担を確認し、必要に応じて姿勢・矯正系メニューの提案を検討。');
+  }
+  if(lowerBody||lowerLoad){
+    lines.push('下半身ケアの提案余地あり。\n歩行・立位・足まわりの負担がある場合、足リンパや下半身ケアの提案を検討。');
+  }
+  if(repeatLike||unknownOrAsymmetry||multiBody||postureLoad){
+    lines.push('姿勢チェック・AI姿勢分析の提案余地あり。\n症状を繰り返す場合、現在の姿勢や動作のクセを可視化して説明すると納得形成につながる可能性があります。');
+  }
+  if(!lines.length){
+    lines.push('現時点では強い自費提案候補はありません。まずは通常施術で状態確認を優先してください。');
+  }
+  return [...new Set(lines)].join('\n\n');
+}
+function showStaffReview(){
+  saveCurrent();
+  staffReviewMode=true;
+  showStep(STEP_LABELS.length-1);
+  updateShortSoapView();
+  const out=document.getElementById('staff-soap-output');
+  if(out)out.textContent=buildSoapOutput();
+  const memo=document.getElementById('staff-crosssell-output');
+  if(memo)memo.textContent=buildCrossSellMemo();
+}
+function buildStaffReviewText(){
+  const soap=document.getElementById('staff-soap-output')?.textContent||buildSoapOutput();
+  const cross=document.getElementById('staff-crosssell-output')?.textContent||buildCrossSellMemo();
+  return `${soap}\n\n【施術者用メモ：自費提案候補】\n${cross}`;
+}
+function syncStaffReviewOutput(){
+  const txt=buildStaffReviewText();
+  const p=patients.find(x=>x.id===currentId);
+  if(p){p.output=txt;p.name=v('b-name')||p.name;}
+  const out=document.getElementById('out-txt');
+  if(out)out.textContent=txt;
+  return txt;
+}
+function copySoapOutput(){
+  const txt=buildStaffReviewText();
+  navigator.clipboard?.writeText(txt).then(()=>showT('SOAPと自費提案メモをコピーしました'));
+}
+function buildDriveSoapDocumentText(){
+  return `【H-One貼付用SOAP】\n${buildShortSoapOutput()}\n\n【施術者用メモ】\n${buildClinicalStaffMemo()}`;
+}
+function saveSoapToDrive(){
+  saveCurrent();
+  const txt=buildDriveSoapDocumentText();
+  const p=patients.find(x=>x.id===currentId);
+  if(!p){showT('患者データがありません');return;}
+  dlFile(txt,mkFn(p.name));
+  showT('SOAPと自費提案メモをダウンロードしました');
+}
+function buildSoapDriveFileName(name){
+  const d=new Date();
+  const y=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return `${y}_${(name||'氏名未入力').replace(/[\\/:*?"<>|]/g,'_')}_SOAP`;
+}
+function formatJstSavedAt(date=new Date()){
+  const parts=new Intl.DateTimeFormat('ja-JP',{
+    timeZone:'Asia/Tokyo',
+    year:'numeric',
+    month:'2-digit',
+    day:'2-digit',
+    hour:'2-digit',
+    minute:'2-digit',
+    hour12:false
+  }).formatToParts(date).reduce((acc,p)=>{acc[p.type]=p.value;return acc;},{});
+  return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}`;
+}
+async function saveSoapToDriveCloud(){
+  saveCurrent();
+  syncStaffReviewOutput();
+  const btn=document.getElementById('staff-drive-cloud-btn');
+  const linkBox=document.getElementById('staff-drive-link');
+  const p=patients.find(x=>x.id===currentId);
+  const patientName=v('b-name')||(p&&p.name)||'氏名未入力';
+  const payload={
+    action:'saveSoapToDrive',
+    timestamp:formatJstSavedAt(),
+    patientName,
+    soapText:buildShortSoapOutput(),
+    crossSellMemo:buildClinicalStaffMemo(),
+    fileName:buildSoapDriveFileName(patientName)
+  };
+  try{
+    if(btn){btn.disabled=true;btn.textContent='Drive保存中...';}
+    if(linkBox){linkBox.style.display='none';linkBox.innerHTML='';}
+    const result=await postToAppsScript(payload,{readJson:true});
+    const data=result.data||{};
+    showT('DriveにSOAPを保存しました。PC側でDriveを開き、H-Oneへ貼り付けてください',5000);
+    if(data.documentUrl&&linkBox){
+      linkBox.innerHTML=`<a href="${data.documentUrl}" target="_blank" rel="noopener">保存したSOAPを開く</a>`;
+      linkBox.style.display='block';
+    }else if(result.opaque&&linkBox){
+      linkBox.textContent='Drive保存リクエストを送信しました。PC側でDriveを確認してください。';
+      linkBox.style.display='block';
+    }
+  }catch(e){
+    console.error(e);
+    const msg=e&&e.message&&e.message.includes('INTERVIEW_API_URL')?'Apps Script WebアプリURLが未設定です。INTERVIEW_API_URLを実URLに変更してください':'DriveへのSOAP保存に失敗しました。受付で確認してください';
+    showT(msg,5000);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='DriveへSOAP保存';}
+  }
+}
+function sendPanelFromReview(){
+  saveCurrent();
+  syncStaffReviewOutput();
+  sendInterviewSummaryToPanel();
+}
+function returnToInputStep(){saveCurrent();staffReviewMode=false;showStep(STEP_LABELS.length-2);}
+
+// ── DATE ──
+document.getElementById('sb-date').textContent=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+document.getElementById('b-onset').valueAsDate=new Date();
+initStepUi();
+initSidebar();
+
+// ══ PATIENTS ══
+function addPatient(){
+  expandSidebar();
+  const id=Date.now(), num=patients.length+1;
+  patients.push({id,name:`新患 ${num}`,data:{},sigData:null,output:'',saved:false});
+  renderList(); selectPatient(id);
+}
+function renderList(){
+  const list=document.getElementById('pt-list');
+  list.innerHTML='';
+  patients.forEach((p,i)=>{
+    const d=document.createElement('div');
+    d.className='pt-card'+(currentId===p.id?' active':'');
+    d.onclick=()=>selectPatient(p.id);
+    d.innerHTML=`<div class="pt-num">#${i+1}</div><div class="pt-name">${p.name||'（氏名未入力）'}</div><div class="pt-meta">${p.data['b-cause']||''}</div><div class="pt-status ${p.saved?'done':p.output?'wip':'new'}">${p.saved?'✓ 保存済':p.output?'生成済':'未入力'}</div><button class="pt-del" onclick="event.stopPropagation();delPt(${p.id})">✕</button>`;
+    list.appendChild(d);
+  });
+  document.getElementById('sb-count').textContent=`患者数：${patients.length}人`;
+  document.getElementById('saved-count').textContent=patients.filter(p=>p.saved).length;
+}
+function selectPatient(id){
+  if(currentId===id)return;
+  if(currentId)saveCurrent();
+  currentId=id;
+  const p=patients.find(x=>x.id===id);
+  if(!p)return;
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('tab-bar').style.display='flex';
+  switchTab('form');
+  loadData(p); renderList();
+  showStep(0);
+  document.getElementById('fh-name').textContent=p.name||'（氏名未入力）';
+}
+function delPt(id){
+  if(!confirm('この患者のデータを削除しますか？'))return;
+  patients=patients.filter(p=>p.id!==id);
+  if(currentId===id){
+    currentId=null;
+    document.getElementById('form-area').style.display='none';
+    document.getElementById('all-outputs').style.display='none';
+    if(!patients.length){document.getElementById('empty-state').style.display='flex';document.getElementById('tab-bar').style.display='none';}
+    else selectPatient(patients[patients.length-1].id);
+  }
+  renderList(); renderAllOutputs();
+}
+
+// ── DATA ──
+function saveCurrent(){
+  const p=patients.find(x=>x.id===currentId); if(!p)return;
+  const d={};
+  ['b-name','b-onset','b-cause','O-n','P-n','Q-n','R-n','T-n','free','hist','meds','adl-goal'].forEach(id=>{
+    const el=document.getElementById(id); if(el) d[id]=el.value;
+  });
+  d.vas=document.getElementById('vas').value;
+  d.chipData=JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(chipData).map(([k,v])=>[k,[...v]]))));
+  d.ranks=[...ranks];
+  p.data=d;
+  p.name=d['b-name']||p.name;
+}
+function loadData(p){
+  resetForm(false);
+  const d=p.data||{};
+  ['b-name','b-onset','b-cause','O-n','P-n','Q-n','R-n','T-n','free','hist','meds','adl-goal'].forEach(id=>{
+    const el=document.getElementById(id); if(el&&d[id]!==undefined) el.value=d[id];
+  });
+  const vasEl=document.getElementById('vas'); vasEl.value=d.vas||5; uVas(vasEl);
+  chipData={};
+  if(d.chipData) Object.entries(d.chipData).forEach(([k,arr])=>{chipData[k]=new Set(arr);});
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  Object.entries(chipData).forEach(([g,set])=>{
+    document.querySelectorAll('.chip').forEach(c=>{if(set.has(c.textContent.trim()))c.classList.add('on');});
+  });
+  ranks=d.ranks?[...d.ranks]:[null,null,null];
+  document.querySelectorAll('.hs').forEach(b=>b.classList.remove(...RC,'reselect'));
+  ranks.forEach((id,i)=>{
+    if(!id)return;
+    const btn=document.querySelector(`.hs[data-id="${id}"]`);
+    if(btn){btn.classList.add(RC[i]);btn.querySelector('.hs-i').textContent=RL[i];}
+  });
+  renderSlots();
+  document.getElementById('out-txt').textContent=p.output||'「テキストを生成する」ボタンを押してください。';
+}
+function savePatient(){
+  saveCurrent();
+  const p=patients.find(x=>x.id===currentId); if(!p)return;
+  if(!p.output){alert('先にテキストを生成してください。');return;}
+  p.saved=true; p.name=document.getElementById('b-name').value||p.name;
+  renderList(); renderAllOutputs();
+  const btn=document.querySelector('.btn-save'); btn.textContent='✓ 保存しました';
+  setTimeout(()=>{btn.innerHTML='💾 保存';},1800);
+}
+
+// ── TABS ──
+function switchTab(tab){
+  document.getElementById('form-area').style.display=tab==='form'?'block':'none';
+  document.getElementById('all-outputs').style.display=tab==='all'?'block':'none';
+  document.getElementById('tab-form').classList.toggle('active',tab==='form');
+  document.getElementById('tab-all').classList.toggle('active',tab==='all');
+  if(tab==='all')renderAllOutputs();
+}
+function renderAllOutputs(){
+  const saved=patients.filter(p=>p.saved||p.output);
+  document.getElementById('ao-sub').textContent=saved.length?`${saved.length}人分のカルテが保存されています。`:'まだ保存されたカルテがありません。';
+  const list=document.getElementById('ao-list'); list.innerHTML='';
+  saved.forEach(p=>{
+    const d=document.createElement('div'); d.className='ao-item';
+    d.innerHTML=`<div class="ao-item-head"><div class="ao-pt-name">${patients.indexOf(p)+1}. ${p.name||'（未入力）'} ${p.saved?'<span style="font-size:9px;color:var(--teal);margin-left:5px">✓ 保存済</span>':''}</div><div style="display:flex;gap:5px"><button class="btn btn-copy btn-sm" onclick="copyOne(${p.id})">コピー</button><button class="btn btn-drive btn-sm" onclick="driveOne(${p.id})">Drive</button><button class="btn btn-sm" style="background:var(--paper);border:1px solid var(--border2)" onclick="selectPatient(${p.id})">編集</button></div></div><div class="ao-txt" id="aotxt-${p.id}">${p.output||'（未生成）'}</div><div class="ao-item-footer"><button class="btn btn-sm" style="background:var(--paper);border:1px solid var(--border2);font-size:9px" onclick="toggleExp(${p.id})">▼ 全文を表示</button></div>`;
+    list.appendChild(d);
+  });
+}
+function toggleExp(id){document.getElementById(`aotxt-${id}`)?.classList.toggle('expanded');}
+function copyOne(id){const p=patients.find(x=>x.id===id);if(p&&p.output)navigator.clipboard?.writeText(p.output);}
+function copyAll(){
+  const texts=patients.filter(p=>p.output).map((p,_,arr)=>`${'═'.repeat(38)}\n患者 #${patients.indexOf(p)+1}　${p.name}\n${'═'.repeat(38)}\n${p.output}`).join('\n\n');
+  if(!texts){alert('生成済みのテキストがありません。');return;}
+  navigator.clipboard?.writeText(texts).then(()=>alert(`${patients.filter(p=>p.output).length}人分をコピーしました！`));
+}
+
+// ── CHIPS ──
+function tc(el,g){
+  el.classList.toggle('on');
+  if(!chipData[g])chipData[g]=new Set();
+  const v=el.textContent.trim();
+  el.classList.contains('on')?chipData[g].add(v):chipData[g].delete(v);
+}
+function gc(g){return chipData[g]?[...chipData[g]].join('・'):'';}
+function ga(g){return chipData[g]?[...chipData[g]]:[];}
+function bodyLabel(id){const b=id?document.querySelector(`.hs[data-id="${id}"]`):null;return b?b.dataset.label:'';}
+function selectedBodyRanks(){return ranks.map((id,i)=>id?{rank:i+1,id,label:bodyLabel(id)||id}:null).filter(Boolean);}
+function nonEmptyJoin(parts,sep='、'){return parts.filter(x=>x!==undefined&&x!==null&&String(x).trim()!=='').join(sep);}
+function buildAdlObject(){return {walk:gc('aw'),sitStand:gc('as'),dressBath:gc('ad'),sleep:gc('asl'),work:gc('awk'),sport:gc('asp')};}
+function countAdlImpact(adl){const ok=new Set(['問題ない','よく眠れる','普通にできる','続けられている','元々していない']);return Object.values(adl).filter(v=>v&&!ok.has(v)).length;}
+function buildBodyConcern(bodyLabels,trigger,adlImpactCount){
+  const txt=[bodyLabels.join('、'),trigger,JSON.stringify(buildAdlObject())].join(' ');
+  const concerns=[];
+  if(/[腰|股|おしり|もも|骨盤]/.test(txt))concerns.push('腰・骨盤・股関節まわりの負担');
+  if(/[首|肩|背中|肩甲骨]/.test(txt))concerns.push('首・肩・背中まわりの負担');
+  if(/[ひざ|足|ふくら|歩行|立座]/.test(txt))concerns.push('下半身・歩行時の負担');
+  if(adlImpactCount>0)concerns.push('日常動作での負担');
+  return concerns.length?concerns.join('、'):'症状部位周辺の負担';
+}
+function buildPanelSummaryPayload(){
+  const p=patients.find(x=>x.id===currentId)||{};
+  const bodyRanks=selectedBodyRanks();
+  const bodyLabels=bodyRanks.map(x=>x.label);
+  const adlObj=buildAdlObject();
+  const adlImpactCount=countAdlImpact(adlObj);
+  const vasScore=Number(document.getElementById('vas')?.value||0);
+  const onsetTags=[v('b-onset'),v('b-cause'),...ga('O'),...ga('Tt')].filter(Boolean);
+  const triggerTags=ga('Pb');
+  const reliefTags=ga('Pg');
+  const repeatFlag=ga('O').includes('繰り返している');
+  const mainComplaint=bodyRanks.map(x=>`第${x.rank}位：${x.label}`).join('、');
+  const onset=nonEmptyJoin([v('b-onset'),v('b-cause'),gc('O'),v('O-n')]);
+  const trigger=nonEmptyJoin([gc('Pb'),v('P-n')]);
+  const relief=gc('Pg');
+  const adl=nonEmptyJoin([
+    adlObj.walk&&`歩行：${adlObj.walk}`,
+    adlObj.sitStand&&`立座：${adlObj.sitStand}`,
+    adlObj.dressBath&&`着替え・お風呂：${adlObj.dressBath}`,
+    adlObj.sleep&&`睡眠：${adlObj.sleep}`,
+    adlObj.work&&`仕事・家事：${adlObj.work}`,
+    adlObj.sport&&`趣味・スポーツ：${adlObj.sport}`,
+    v('adl-goal')&&`目標：${v('adl-goal')}`
+  ]);
+  const repeat=nonEmptyJoin([repeatFlag?'以前から繰り返している可能性があります':'',gc('Tt')]);
+  const bodyConcern=buildBodyConcern(bodyLabels,trigger,adlImpactCount);
+  const freeText=nonEmptyJoin([
+    v('free')&&`自由記述：${v('free')}`,
+    v('hist')&&`既往歴：${v('hist')}`,
+    v('meds')&&`服薬・通院：${v('meds')}`,
+    gc('Q')&&`痛みの性質：${gc('Q')}`,
+    v('Q-n'),
+    gc('R')&&`広がり：${gc('R')}`,
+    v('R-n'),
+    vasScore?`VAS：${vasScore}/10`:'',
+    gc('Sf')&&`頻度：${gc('Sf')}`,
+    gc('Tt')&&`経過：${gc('Tt')}`,
+    v('T-n')
+  ]);
+  const panelSummary=`痛みのある部位だけでなく、${bodyConcern}、周辺の筋肉・関節・姿勢・日常動作の負担も確認した方がよい状態です。必要に応じてご提案する場合があります。`;
+  return {
+    timestamp:new Date().toISOString(),
+    patientName:v('b-name'),
+    mainComplaint,
+    onset,
+    trigger,
+    relief,
+    adl,
+    repeat,
+    bodyConcern,
+    freeText,
+    displayStatus:'waiting',
+    memo:p.output||'',
+    bodyMapJson:JSON.stringify(bodyRanks),
+    vasScore,
+    adlJson:JSON.stringify(adlObj),
+    adlImpactCount,
+    onsetTags:JSON.stringify(onsetTags),
+    triggerTags:JSON.stringify(triggerTags),
+    reliefTags:JSON.stringify(reliefTags),
+    repeatFlag,
+    panelSummary
+  };
+}
+async function sendInterviewSummaryToPanel(){
+  const btn=document.getElementById('panel-send-btn');
+  try{
+    saveCurrent();
+    const payload=buildPanelSummaryPayload();
+    if(btn){btn.disabled=true;btn.textContent='⏳ 送信中...';}
+    await postToAppsScript(payload);
+    showT('タッチパネルへ送信しました');
+  }catch(e){
+    console.error(e);
+    const msg=e&&e.message&&e.message.includes('INTERVIEW_API_URL')?'Apps Script WebアプリURLが未設定です。INTERVIEW_API_URLを実URLに変更してください':'送信できませんでした。受付で確認してください';
+    showT(msg,5000);
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent='📺 タッチパネルへ送信';}
+  }
+}
+
+// ── VAS ──
+function uVas(el){const v=el.value;document.getElementById('vas-v').textContent=v;el.style.setProperty('--pct',(v/10*100)+'%');}
+
+// ══ BODY MAP（4回目＝再選択モード → もう1回で解除） ══
+// tapState: null | 'ranked' | 'reselect'
+const tapState={};
+
+function tapSpot(btn){
+  const id=btn.dataset.id, label=btn.dataset.label;
+  const curRank=ranks.indexOf(id);
+  const state=tapState[id]||'none';
+
+  if(curRank>=0 && state!=='reselect'){
+    // 4回目タップ → 再選択モードへ
+    tapState[id]='reselect';
+    btn.classList.add('reselect');
+    return;
+  }
+  if(state==='reselect'){
+    // 再選択モードでもう1回 → 解除
+    ranks[curRank]=null;
+    btn.classList.remove(...RC,'reselect');
+    const i=btn.querySelector('.hs-i');
+    if(i&&i.dataset.orig)i.textContent=i.dataset.orig;
+    tapState[id]='none';
+    compact(); renderSlots(); return;
+  }
+  // 新規選択
+  const free=ranks.indexOf(null);
+  if(free<0)return;
+  if(!btn.querySelector('.hs-i').dataset.orig) btn.querySelector('.hs-i').dataset.orig=btn.querySelector('.hs-i').textContent;
+  ranks[free]=id;
+  btn.classList.add(RC[free]);
+  btn.querySelector('.hs-i').textContent=RL[free];
+  tapState[id]='none';
+  renderSlots();
+}
+function compact(){
+  const filled=ranks.filter(r=>r!==null);
+  document.querySelectorAll('.hs').forEach(b=>b.classList.remove(...RC,'reselect'));
+  for(let i=0;i<3;i++)ranks[i]=filled[i]||null;
+  ranks.forEach((id,i)=>{
+    if(!id)return;
+    const b=document.querySelector(`.hs[data-id="${id}"]`);
+    if(b){b.classList.add(RC[i]);b.querySelector('.hs-i').textContent=RL[i];}
+  });
+}
+function renderSlots(){
+  for(let i=0;i<3;i++){
+    const slot=document.getElementById(`slot${i+1}`);
+    slot.className='rank-slot';
+    const re=document.getElementById(`re${i+1}`);
+    if(ranks[i]){
+      const b=document.querySelector(`.hs[data-id="${ranks[i]}"]`);
+      const lbl=b?b.dataset.label:ranks[i];
+      slot.classList.add(`f${i+1}`); re.className='rank-name'; re.textContent=lbl;
+    } else {
+      re.className='rank-empty'; re.textContent=EMPTY[i];
+    }
+  }
+}
+
+// ── GENERATE SOAP ──
+function v(id){const el=document.getElementById(id);return el?el.value.trim():'';}
+function hasText(x){return x!==undefined&&x!==null&&String(x).trim()!=='';}
+function addLine(arr,txt){if(hasText(txt))arr.push(txt);}
+function uniqueLines(arr){return [...new Set(arr.filter(hasText))];}
+function makeSoapText(){
+  const bodyRanks=selectedBodyRanks();
+  const bodyLabels=bodyRanks.map(x=>x.label);
+  const chief=bodyLabels.join('、');
+  const painRanks=bodyRanks.map(x=>`第${x.rank}主訴 ${x.label}`);
+  const onset=v('b-onset')?new Date(v('b-onset')).toLocaleDateString('ja-JP'):'';
+  const cause=v('b-cause');
+  const onsetPeriod=onset&&`${onset}頃から`;
+  const onsetCause=cause&&`${cause}を契機`;
+  const onsetMemo=v('O-n');
+  const quality=nonEmptyJoin([gc('Q'),v('Q-n')]);
+  const worse=nonEmptyJoin([gc('Pb'),v('P-n')]);
+  const better=gc('Pg');
+  const radiation=nonEmptyJoin([gc('R'),v('R-n')]);
+  const freq=gc('Sf');
+  const course=nonEmptyJoin([gc('Tt'),v('T-n')]);
+  const vasScore=Number(document.getElementById('vas')?.value||0);
+  const adlObj=buildAdlObject();
+  const adlImpactCount=countAdlImpact(adlObj);
+  const adlText=nonEmptyJoin([
+    adlObj.walk&&`歩行 ${adlObj.walk}`,
+    adlObj.sitStand&&`立座 ${adlObj.sitStand}`,
+    adlObj.dressBath&&`着替え・入浴 ${adlObj.dressBath}`,
+    adlObj.sleep&&`睡眠 ${adlObj.sleep}`,
+    adlObj.work&&`仕事・家事 ${adlObj.work}`,
+    adlObj.sport&&`趣味・スポーツ ${adlObj.sport}`
+  ]);
+  const workHobby=v('free');
+  const hist=v('hist');
+  const meds=v('meds');
+  const goal=v('adl-goal');
+  const elec=gc('elec');
+
+  const danger=[];
+  if(cause==='交通事故')danger.push('交通事故の申告あり。外傷性損傷の有無を確認し、必要に応じて医療機関受診を検討。');
+  if(freq.includes('夜中も痛くて眠れない'))danger.push('夜間痛の訴えあり。症状経過と危険所見を確認し、必要に応じて医療機関受診を検討。');
+  if(quality.includes('力が入らない'))danger.push('筋力低下を示唆する訴えあり。神経症状と医療機関受診の必要性を確認。');
+  if(quality.includes('腫れている感じ')||quality.includes('熱い・焼けるような感じ'))danger.push('腫脹・熱感を示唆する訴えあり。炎症所見と医療機関受診の必要性を確認。');
+  if(radiation.includes('指先まで走る'))danger.push('末梢まで走る症状の申告あり。神経症状の進行有無を確認。');
+  if(vasScore>=8)danger.push('強い疼痛申告あり。外傷性損傷や危険所見の有無を確認。');
+
+  const s=[];
+  addLine(s,chief&&`本人申告では、主訴部位は${chief}。`);
+  addLine(s,(onsetPeriod||onsetCause)&&`${nonEmptyJoin([onsetPeriod,onsetCause])}症状あり。`);
+  addLine(s,onsetMemo&&`発症のきっかけとして「${onsetMemo}」の申告あり。`);
+  addLine(s,quality&&`痛み・不快感の性質は${quality}。`);
+  addLine(s,worse&&`${worse}で症状増悪。`);
+  addLine(s,better&&`${better}軽減傾向。`);
+  addLine(s,radiation&&`放散・広がりについては${radiation}との申告。`);
+  addLine(s,workHobby&&`症状に関連する仕事・趣味として「${workHobby}」の申告あり。`);
+  addLine(s,adlText&&`日常生活上の支障は${adlText}。`);
+
+  const o=[];
+  addLine(o,painRanks.length&&`フォーム回答上、疼痛部位は${painRanks.join('、')}。`);
+  addLine(o,vasScore&&`痛みの強さはNRS ${vasScore}/10。`);
+  addLine(o,freq&&`痛みの頻度は${freq}。`);
+  addLine(o,course&&`症状経過は${course}。`);
+  addLine(o,radiation&&`しびれ・放散痛に関する本人申告は${radiation}。`);
+  addLine(o,hist&&`既往歴・手術歴は本人申告で${hist}。`);
+  addLine(o,meds&&`服薬・通院歴は本人申告で${meds}。`);
+  addLine(o,elec&&`電気治療で具合が悪くなった経験は${elec}。`);
+
+  const a=[];
+  if(chief)addLine(a,`${chief}周囲への負担や関連部位の可動性・圧痛を確認する必要あり。`);
+  if(cause==='交通事故'||cause==='スポーツ中'||cause==='仕事中（労災）')addLine(a,'外傷性損傷や炎症所見の有無を確認する必要あり。');
+  if(radiation||quality.includes('しびれる・ジンジンする')||quality.includes('力が入らない'))addLine(a,'神経症状の有無、筋力低下、感覚異常、症状の進行性を確認する必要あり。');
+  if(vasScore>=7)addLine(a,'疼痛が強いため、刺激量と炎症所見の確認が必要。');
+  if(elec==='はい')addLine(a,'電気治療での不調経験があるため、物理療法の適応と刺激量を慎重に確認する必要あり。');
+  if(danger.length)addLine(a,'症状経過から医療機関受診の必要性を確認。');
+  if(!a.length && (chief||quality||worse||adlText))addLine(a,'フォーム回答内容をもとに、疼痛部位、症状経過、動作時痛、関連部位の可動性を初回時に評価する。');
+
+  const p=[];
+  if(chief)addLine(p,`初回時に${chief}の疼痛部位、圧痛、可動域、動作時痛を確認。`);
+  addLine(p,'必要に応じて整形外科的テスト、神経症状、筋力、感覚異常の有無を確認。');
+  if(cause==='交通事故'||danger.length)addLine(p,'危険所見や外傷性損傷が疑われる場合は、医療機関連携を検討。');
+  addLine(p,'疼痛の程度と反応を見ながら刺激量を調整し、疼痛軽減を優先した施術方針を検討。');
+  if(workHobby||adlImpactCount>0)addLine(p,'仕事・家事・運動時の負担動作を確認し、生活動作とセルフケアを指導予定。');
+  if(goal)addLine(p,`本人希望「${goal}」を踏まえ、通院頻度と施術目標を相談。`);
+
+  const cross=[];
+  if(chief||quality||worse)addLine(cross,'疼痛軽減後、再発予防・可動域改善・姿勢/動作改善を目的とした自費メニューの説明余地あり。');
+  if(adlImpactCount>0)addLine(cross,'日常生活動作に支障があるため、動作改善・コンディショニング系メニューの提案候補。');
+  if(quality.includes('こったような感じ')||quality.includes('張っている感じ')||workHobby)addLine(cross,'筋緊張や姿勢負担が疑われる場合、手技延長・姿勢調整・ストレッチ系メニューの説明候補。');
+  if(adlObj.walk&&adlObj.walk!=='問題ない'||adlObj.sitStand&&adlObj.sitStand!=='問題ない')addLine(cross,'歩行・立座に支障がある場合、下肢機能改善・歩行指導・運動療法系メニューの提案候補。');
+  if(goal)addLine(cross,`本人希望「${goal}」に合わせ、保険施術後の目標達成支援として自費メニューの必要性を検討。`);
+  if(radiation||quality.includes('しびれる・ジンジンする'))addLine(cross,'しびれ・放散症状の訴えがあるため、まず神経症状や医療機関受診の必要性を確認した上で、必要に応じて補助メニューを検討。');
+
+  const blocks=[];
+  if(danger.length)blocks.push('【注意】\n'+uniqueLines(danger).join('\n'));
+  blocks.push('【SOAP要約】');
+  if(s.length)blocks.push('S：\n'+uniqueLines(s).join(''));
+  if(o.length)blocks.push('O：\n'+uniqueLines(o).join(''));
+  if(a.length)blocks.push('A：\n'+uniqueLines(a).join(''));
+  if(p.length)blocks.push('P：\n'+uniqueLines(p).join(''));
+  if(cross.length)blocks.push('【施術者メモ：自費メニュー提案候補】\n'+uniqueLines(cross).join(''));
+  return blocks.join('\n\n');
+}
+function generate(){
+  const gb=document.querySelector('button[onclick="generate()"]');
+  gb.textContent='⏳ SOAP生成中...';gb.disabled=true;
+  const txt=makeSoapText();
+  document.getElementById('out-txt').textContent=txt;
+  const p=patients.find(x=>x.id===currentId);
+  const name=v('b-name');
+  if(p){p.output=txt;p.name=name||p.name;saveCurrent();renderList();}
+  gb.textContent='📋 SOAPテキスト生成';gb.disabled=false;
+  showT('✓ SOAP要約を生成しました');
+}
+// ── COPY ──
+function copyOut(){
+  const txt=document.getElementById('out-txt').textContent;
+  const btn=document.getElementById('copy-btn');
+  navigator.clipboard?.writeText(txt).then(()=>{
+    btn.textContent='✓ コピー完了'; btn.classList.add('ok');
+    setTimeout(()=>{btn.innerHTML='📄 コピー';btn.classList.remove('ok');},2200);
+  });
+}
+
+// ── RESET ──
+function syncName(){
+  const p=patients.find(x=>x.id===currentId);
+  const n=document.getElementById('b-name').value;
+  document.getElementById('fh-name').textContent=n||'（氏名未入力）';
+  if(p)p.name=n||p.name;
+  renderList();
+}
+function resetForm(confirm_=true){
+  if(confirm_&&!confirm('フォームをリセットしますか？'))return;
+  document.querySelectorAll('#form-area input,#form-area select,#form-area textarea').forEach(el=>{
+    if(el.type==='range'){el.value=5;uVas(el);}
+    else if(el.id==='b-onset')el.valueAsDate=new Date();
+    else el.value='';
+  });
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  chipData={};
+  ranks=[null,null,null];
+  Object.keys(tapState).forEach(k=>tapState[k]='none');
+  document.querySelectorAll('.hs').forEach(b=>{
+    b.classList.remove(...RC,'reselect');
+    const i=b.querySelector('.hs-i');
+    if(i&&i.dataset.orig)i.textContent=i.dataset.orig;
+  });
+  renderSlots();
+  document.getElementById('out-txt').textContent='「テキストを生成する」ボタンを押してください。';
+  document.getElementById('fh-name').textContent='—';
+}
+
+
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const btn=document.getElementById('sb-toggle');
+  const collapsed=sb.classList.toggle('collapsed');
+  btn.textContent=collapsed?'▶':'◀';
+  btn.title=collapsed?'サイドバーを開く':'サイドバーを閉じる';
+  try{localStorage.setItem('sb_collapsed',collapsed?'1':'0');}catch(e){}
+}
+function expandSidebar(){
+  const sb=document.getElementById('sidebar');
+  if(sb.classList.contains('collapsed')){
+    sb.classList.remove('collapsed');
+    const btn=document.getElementById('sb-toggle');
+    btn.textContent='◀'; btn.title='サイドバーを閉じる';
+    try{localStorage.setItem('sb_collapsed','0');}catch(e){}
+  }
+}
+function initSidebar(){
+  try{
+    const v=localStorage.getItem('sb_collapsed');
+    if(v==='1'){
+      const sb=document.getElementById('sidebar');
+      const btn=document.getElementById('sb-toggle');
+      sb.classList.add('collapsed');
+      btn.textContent='▶';
+      btn.title='サイドバーを開く';
+    }
+  }catch(e){}
+}
+
+// ── TOAST ──
+function showT(m,d=2400){const t=document.getElementById('toast-msg');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),d);}
+
+// ── GOOGLE DRIVE (download + open Drive) ──
+function mkFn(name){
+  const d=new Date();
+  const ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  return `${ymd}_新患カウンセリング_${(name||'氏名未入力').replace(/[\\/:*?"<>|]/g,'_')}`;
+}
+function dlFile(text,fname){
+  const blob=new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fname+'.txt';a.click();
+  URL.revokeObjectURL(url);
+  setTimeout(()=>{
+    if(confirm(`「${fname}.txt」をダウンロードしました。\nGoogle Driveを開いてアップロードしますか？`))
+      window.open('https://drive.google.com/drive/my-drive','_blank');
+  },400);
+}
+function shareDrive(){
+  saveCurrent();
+  const p=patients.find(x=>x.id===currentId);
+  if(!p||!p.output){showT('先にテキストを生成してください');return;}
+  dlFile(p.output,mkFn(p.name));
+  showT('ファイルをダウンロードしました');
+}
+function driveOne(id){
+  const p=patients.find(x=>x.id===id);
+  if(!p||!p.output){showT('テキストが未生成です');return;}
+  dlFile(p.output,mkFn(p.name));
+  showT('ファイルをダウンロードしました');
+}
+function shareAllDrive(){
+  const hv=patients.filter(p=>p.output);
+  if(!hv.length){showT('生成済みのテキストがありません');return;}
+  const all=hv.map(p=>`${'═'.repeat(36)}\n${mkFn(p.name)}\n${'═'.repeat(36)}\n${p.output}`).join('\n\n');
+  const d=new Date();
+  const ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  dlFile(all,`${ymd}_新患カウンセリング_全患者`);
+  showT(hv.length+'人分をダウンロードしました');
+}
+
+</script>
+<div class="toast" id="toast-msg"></div>
+</body>
+</html>
